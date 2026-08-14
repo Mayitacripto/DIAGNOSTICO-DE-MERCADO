@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Instrumento de Diagnóstico de Mercado</title>
+<style>
+  :root{
+    --bg:#11151b;
+    --panel:#1a212b;
+    --panel-2:#202a37;
+    --border:#2b3542;
+    --border-soft:#233040;
+    --text:#e9edf2;
+    --text-dim:#8fa0b3;
+    --text-faint:#5c6b7d;
+    --mono:'SFMono-Regular',ui-monospace,Menlo,Consolas,'Courier New',monospace;
+    --sans:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+    --c1:#c14a3d; --c2:#d9793d; --c3:#d1ac3d; --c4:#8fbf5c; --c5:#3fa66b;
+    --accent:#e8a33d;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      linear-gradient(var(--bg),var(--bg)),
+      repeating-linear-gradient(0deg, rgba(255,255,255,0.025) 0px, rgba(255,255,255,0.025) 1px, transparent 1px, transparent 32px),
+      repeating-linear-gradient(90deg, rgba(255,255,255,0.025) 0px, rgba(255,255,255,0.025) 1px, transparent 1px, transparent 32px);
+    color:var(--text);
+    font-family:var(--sans);
+    min-height:100vh;
+    padding:28px 16px 60px;
+  }
+  .wrap{max-width:920px;margin:0 auto;}
+
+  /* Header */
+  .instr-header{
+    border:1px solid var(--border);
+    border-radius:4px;
+    background:var(--panel);
+    padding:20px 22px;
+    margin-bottom:22px;
+    position:relative;
+    overflow:hidden;
+  }
+  .instr-header::before{
+    content:"";
+    position:absolute; top:0; left:0; right:0; height:3px;
+    background:linear-gradient(90deg,var(--c1),var(--c2),var(--c3),var(--c4),var(--c5));
+  }
+  .eyebrow{
+    font-family:var(--mono);
+    font-size:11px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--accent);
+    margin-bottom:6px;
+  }
+  h1{font-size:22px;margin:0 0 6px;font-weight:600;letter-spacing:-0.01em;}
+  .sub{color:var(--text-dim);font-size:13.5px;line-height:1.5;max-width:640px;}
+
+  /* Stepper */
+  .stepper{display:flex;gap:6px;margin-bottom:22px;flex-wrap:wrap;}
+  .step-pill{
+    flex:1;min-width:110px;
+    border:1px solid var(--border);
+    background:var(--panel);
+    border-radius:4px;
+    padding:9px 10px;
+    font-family:var(--mono);
+    font-size:11px;
+    color:var(--text-faint);
+    text-align:center;
+    cursor:pointer;
+    transition:.15s;
+    position:relative;
+  }
+  .step-pill .n{display:block;font-size:9px;letter-spacing:.1em;margin-bottom:2px;}
+  .step-pill.active{border-color:var(--accent);color:var(--accent);background:var(--panel-2);}
+  .step-pill.done{color:var(--c5);border-color:var(--border-soft);}
+  .step-pill.done::after{content:"✓";position:absolute;top:6px;right:8px;font-size:10px;}
+
+  /* Panel */
+  .panel{
+    border:1px solid var(--border);
+    border-radius:4px;
+    background:var(--panel);
+    padding:22px;
+    margin-bottom:16px;
+  }
+  .panel h2{font-size:15px;margin:0 0 4px;font-weight:600;}
+  .panel .desc{color:var(--text-dim);font-size:12.5px;margin-bottom:20px;line-height:1.5;}
+
+  /* Question block */
+  .q{
+    border-top:1px solid var(--border-soft);
+    padding:18px 0;
+  }
+  .q:first-of-type{border-top:none;padding-top:0;}
+  .q-label{font-family:var(--mono);font-size:10.5px;color:var(--accent);letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px;}
+  .q-text{font-size:14px;margin-bottom:12px;line-height:1.45;}
+  .scale{display:flex;gap:6px;flex-wrap:wrap;}
+  .scale button{
+    flex:1;min-width:52px;
+    border:1px solid var(--border);
+    background:var(--panel-2);
+    color:var(--text-dim);
+    border-radius:4px;
+    padding:10px 4px;
+    font-family:var(--mono);
+    font-size:15px;
+    font-weight:600;
+    cursor:pointer;
+    transition:.12s;
+  }
+  .scale button:hover{border-color:var(--text-faint);}
+  .scale button.sel-1.on{background:var(--c1);color:#1a0d0a;border-color:var(--c1);}
+  .scale button.sel-2.on{background:var(--c2);color:#1a0d0a;border-color:var(--c2);}
+  .scale button.sel-3.on{background:var(--c3);color:#1a0d0a;border-color:var(--c3);}
+  .scale button.sel-4.on{background:var(--c4);color:#0a1a0d;border-color:var(--c4);}
+  .scale button.sel-5.on{background:var(--c5);color:#0a1a0d;border-color:var(--c5);}
+  .rubric-note{
+    margin-top:9px;font-size:12px;color:var(--text-dim);
+    border-left:2px solid var(--border-soft);padding-left:9px;min-height:16px;
+  }
+
+  /* Matrix (block 3) */
+  .matrix-wrap{overflow-x:auto;}
+  table.matrix{width:100%;border-collapse:collapse;min-width:560px;}
+  table.matrix th, table.matrix td{border:1px solid var(--border-soft);padding:8px;text-align:center;font-size:12px;}
+  table.matrix th{background:var(--panel-2);font-family:var(--mono);font-weight:500;color:var(--text-dim);font-size:10.5px;letter-spacing:.04em;}
+  table.matrix td.crit-name{text-align:left;font-size:12.5px;color:var(--text);}
+  table.matrix input.comp-name{
+    background:transparent;border:none;border-bottom:1px dashed var(--border-soft);
+    color:var(--accent);font-family:var(--sans);font-size:11.5px;text-align:center;width:100%;padding:3px 0;
+  }
+  table.matrix select{
+    background:var(--panel-2);border:1px solid var(--border);color:var(--text);
+    border-radius:3px;font-family:var(--mono);font-size:13px;padding:5px 3px;width:46px;
+  }
+  tr.cliente-row td{background:rgba(232,163,61,0.06);}
+  tr.cliente-row td.crit-name{color:var(--accent);font-weight:600;}
+
+  /* Block 4 TOWS */
+  .tows-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px;}
+  @media(max-width:600px){.tows-grid{grid-template-columns:1fr;}}
+  .tows-cell{border:1px solid var(--border-soft);border-radius:4px;padding:12px;background:var(--panel-2);}
+  .tows-cell h4{margin:0 0 8px;font-size:11px;font-family:var(--mono);letter-spacing:.06em;text-transform:uppercase;}
+  .tows-cell.fo h4{color:var(--c5);} .tows-cell.fa h4{color:var(--c4);}
+  .tows-cell.do h4{color:var(--c3);} .tows-cell.da h4{color:var(--c1);}
+  .tows-cell ul{margin:0;padding-left:16px;font-size:12px;color:var(--text-dim);line-height:1.6;}
+  .tows-cell .empty{color:var(--text-faint);font-style:italic;}
+
+  .strategy-form{display:grid;grid-template-columns:110px 1fr 90px 90px auto;gap:8px;align-items:center;margin-bottom:10px;}
+  @media(max-width:640px){.strategy-form{grid-template-columns:1fr 1fr;}}
+  .strategy-form select, .strategy-form input{
+    background:var(--panel-2);border:1px solid var(--border);color:var(--text);
+    border-radius:4px;padding:8px;font-family:var(--sans);font-size:12.5px;
+  }
+  .strategy-form button{
+    background:var(--accent);color:#1a1408;border:none;border-radius:4px;
+    padding:8px 12px;font-weight:600;font-size:12px;cursor:pointer;
+  }
+  table.strat{width:100%;border-collapse:collapse;margin-top:6px;}
+  table.strat th,table.strat td{border:1px solid var(--border-soft);padding:8px;font-size:12px;text-align:left;}
+  table.strat th{font-family:var(--mono);font-size:10px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.05em;}
+  .prio-alta{color:var(--c5);font-weight:600;}
+  .prio-media{color:var(--c3);font-weight:600;}
+  .prio-baja{color:var(--text-faint);}
+  .del-btn{background:none;border:none;color:var(--text-faint);cursor:pointer;font-size:13px;}
+
+  /* Nav buttons */
+  .nav-row{display:flex;justify-content:space-between;margin-top:6px;}
+  .btn{
+    border:1px solid var(--border);background:var(--panel-2);color:var(--text);
+    padding:10px 18px;border-radius:4px;font-size:13px;cursor:pointer;font-weight:500;
+  }
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#1a1408;font-weight:600;}
+  .btn:disabled{opacity:.35;cursor:not-allowed;}
+  .hint{font-size:11.5px;color:var(--text-faint);margin-top:8px;font-family:var(--mono);}
+
+  /* Results */
+  .gauges{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-bottom:18px;}
+  .gauge-card{border:1px solid var(--border-soft);border-radius:4px;padding:16px;background:var(--panel-2);position:relative;}
+  .gauge-card::before, .gauge-card::after{
+    content:"";position:absolute;width:8px;height:8px;border:1px solid var(--text-faint);opacity:.4;
+  }
+  .gauge-card::before{top:6px;left:6px;border-right:none;border-bottom:none;}
+  .gauge-card::after{bottom:6px;right:6px;border-left:none;border-top:none;}
+  .gauge-title{font-family:var(--mono);font-size:10.5px;color:var(--text-dim);letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px;}
+  .gauge-readout{font-family:var(--mono);font-size:26px;font-weight:700;}
+  .gauge-readout span{font-size:13px;color:var(--text-faint);font-weight:400;}
+  .gauge-bar{height:6px;border-radius:3px;background:var(--border-soft);margin-top:10px;overflow:hidden;}
+  .gauge-bar-fill{height:100%;border-radius:3px;}
+
+  .heat-table{width:100%;border-collapse:collapse;margin-top:8px;}
+  .heat-table th,.heat-table td{border:1px solid var(--border-soft);padding:8px;text-align:center;font-family:var(--mono);font-size:12px;}
+  .heat-table th{background:var(--panel-2);font-size:10px;color:var(--text-dim);text-transform:uppercase;}
+  .heat-table td.name{text-align:left;font-family:var(--sans);font-size:12.5px;}
+
+  .final-note{font-size:12.5px;color:var(--text-dim);line-height:1.6;border-top:1px solid var(--border-soft);padding-top:14px;margin-top:14px;}
+
+  /* Gates (Bloque 5) */
+  .gate-box{border:1px solid var(--border-soft);border-radius:4px;padding:14px 16px;margin-bottom:14px;background:var(--panel-2);}
+  .gate-box h4{margin:0 0 4px;font-size:13px;}
+  .gate-auto-val{font-family:var(--mono);font-size:12px;color:var(--text-dim);}
+  .yn-row{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--border-soft);padding:9px 0;font-size:12.5px;}
+  .yn-row:first-of-type{border-top:none;}
+  .yn-row .req-label{flex:1;}
+  .yn-row .crit-tag{font-family:var(--mono);font-size:9.5px;letter-spacing:.05em;color:var(--c1);margin-left:6px;}
+  .yn-toggle{display:flex;gap:4px;flex-shrink:0;}
+  .yn-toggle button{border:1px solid var(--border);background:var(--panel);color:var(--text-dim);border-radius:3px;padding:5px 12px;font-size:11.5px;cursor:pointer;font-family:var(--mono);}
+  .yn-toggle button.on.yes{background:var(--c5);color:#0a1a0d;border-color:var(--c5);}
+  .yn-toggle button.on.no{background:var(--c1);color:#1a0d0a;border-color:var(--c1);}
+  .gate-result{margin-top:10px;font-size:12px;font-family:var(--mono);padding-top:8px;border-top:1px solid var(--border-soft);}
+  .verdict-panel{border-radius:4px;padding:18px 20px;margin:16px 0;border:1px solid;}
+  .verdict-fase1{background:rgba(63,166,107,0.1);border-color:var(--c5);}
+  .verdict-fase0{background:rgba(217,121,61,0.1);border-color:var(--c2);}
+  .verdict-repo{background:rgba(193,74,61,0.1);border-color:var(--c1);}
+  .verdict-title{font-family:var(--mono);font-size:16px;font-weight:700;margin-bottom:6px;}
+  .etapa-track{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;}
+  .etapa-chip{flex:1;min-width:140px;border:1px solid var(--border-soft);border-radius:4px;padding:8px 10px;font-size:11.5px;}
+  .etapa-chip .t{font-family:var(--mono);font-size:9.5px;color:var(--text-dim);letter-spacing:.06em;text-transform:uppercase;margin-bottom:3px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="instr-header">
+    <div class="eyebrow">Simulador · Metodología de Diagnóstico de Mercado</div>
+    <h1 id="mainTitle">Instrumento de Diagnóstico — 4 Bloques</h1>
+    <div class="sub">Responde como si fueras el cliente. Cada bloque se califica en escala 1–5 con criterio descrito por nivel (estilo auditoría MES), y el Bloque 4 consolida todo en un DOFA cruzado priorizado.</div>
+  </div>
+
+  <div class="stepper" id="stepper"></div>
+  <div id="content"></div>
+</div>
+
+<script>
+const B1 = [
+  {id:'economico', label:'Factor Económico', q:'¿Qué tan favorable es el poder adquisitivo y la estabilidad económica del mercado objetivo?',
+   r:['Mercado en contracción severa, poder adquisitivo muy bajo','Inestabilidad económica notable, afecta decisiones de compra','Estable pero con sensibilidad al precio','Favorable, crecimiento moderado','Óptimo, alto poder adquisitivo y crecimiento sostenido']},
+  {id:'social', label:'Factor Social-Cultural', q:'¿Qué tan alineados están los hábitos de consumo actuales del mercado con la propuesta del cliente?',
+   r:['Hábitos opuestos o resistentes a la propuesta','Hábitos parcialmente compatibles, requiere educar al mercado','Neutral, ni a favor ni en contra','Hábitos favorables, tendencia positiva','Totalmente alineados, la tendencia empuja a favor']},
+  {id:'tecnologico', label:'Factor Tecnológico', q:'¿Qué tan preparado/digitalizado está el mercado objetivo para interactuar por canales digitales?',
+   r:['Adopción digital casi nula','Adopción baja, canal digital secundario','Adopción moderada, canal digital en crecimiento','Adopción alta, canal digital relevante','Canal digital es el preferido/dominante']},
+  {id:'sintesis', label:'Síntesis del Entorno', q:'En conjunto, ¿qué tan favorable es el entorno externo para ejecutar la estrategia en los próximos 12 meses?',
+   r:['Muy desfavorable, múltiples amenazas activas','Desfavorable, riesgos superan oportunidades','Mixto, equilibrio riesgo-oportunidad','Favorable, oportunidades superan riesgos','Altamente favorable, ventana de oportunidad clara']}
+];
+const B2 = [
+  {id:'dolor', label:'Claridad del Dolor / JTBD', q:'¿Qué tan claro y validado está el problema que el cliente ideal intenta resolver?',
+   r:['Suposición sin evidencia','Indicios informales sueltos','Evidencia parcial de algunas fuentes','Evidencia consistente de varias fuentes','Plenamente validado con datos directos']},
+  {id:'tamano', label:'Tamaño y Viabilidad del Mercado', q:'¿Qué tan grande y sostenible es el mercado objetivo para el negocio del cliente?',
+   r:['Muy pequeño o en declive','Limitado, techo bajo de crecimiento','Moderado, crecimiento estable','Amplio, con espacio claro de crecimiento','Grande y en expansión activa']},
+  {id:'accesibilidad', label:'Accesibilidad del Cliente', q:'¿Qué tan alcanzable es ese cliente con los canales y presupuesto reales del cliente?',
+   r:['No llega en absoluto','Llega marginalmente, requiere inversión fuerte','Llega parcialmente, esfuerzo moderado','Llega bien, ajustes menores','Acceso directo y eficiente ya existente']},
+  {id:'urgencia', label:'Urgencia de la Necesidad', q:'¿Qué tan urgente es resolver este problema para el cliente ideal?',
+   r:['Nice-to-have, sin presión','Deseable pero postergable','Importante, se resuelve con oportunidad','Urgente, se busca activamente','Crítico, comparando opciones ahora mismo']}
+];
+const B3CRIT = [
+  {id:'propuesta', label:'Propuesta de Valor / Diferenciación'},
+  {id:'precio', label:'Precio-Valor Percibido'},
+  {id:'presencia', label:'Presencia y Actividad Digital'},
+  {id:'experiencia', label:'Experiencia de Cliente / Reputación'},
+  {id:'estructural', label:'Diferenciación Estructural',
+   r:['Modelo totalmente replicable, sin ninguna barrera estructural','Barrera baja, fácilmente igualable con inversión menor','Barrera moderada, requiere inversión o tiempo significativo para igualar','Barrera alta, pocos competidores podrían replicarlo','Exclusividad estructural — ningún competidor identificado la tiene (marca única, modelo de propiedad, financiamiento propio, etc.)']}
+];
+
+const G3_ITEMS = [
+  {id:'precio', label:'Precio o condiciones de financiamiento publicadas en al menos un canal', critico:true},
+  {id:'guion', label:'Guion o protocolo de primera respuesta definido', critico:true},
+  {id:'requisitos', label:'Requisitos/condiciones de calificación publicados por escrito', critico:false},
+  {id:'tiempo', label:'Tiempo de respuesta objetivo definido y medible', critico:false},
+  {id:'canal', label:'Al menos un canal digital activo y localizable', critico:false}
+];
+const G4_ITEMS = [
+  {id:'inventario', label:'Capacidad de entrega/inventario suficiente para el incremento de demanda', critico:true},
+  {id:'medicion', label:'Medición mínima instalada (píxel, eventos, trazabilidad de origen)', critico:false},
+  {id:'riesgo', label:'Criterio de calificación de riesgo definido', critico:false},
+  {id:'postventa', label:'Proceso de cumplimiento/post-venta definido y sostenible', critico:false},
+  {id:'responsable', label:'Responsable del canal comercial con disponibilidad definida', critico:false}
+];
+
+let step = 0;
+const state = {
+  b1:{}, b2:{},
+  b3:{ compNames:['Competidor 1','Competidor 2','Competidor 3'], scores:{ cliente:{}, comp0:{}, comp1:{}, comp2:{} } },
+  b4:{ strategies:[] },
+  b5:{ g3:{}, g4:{} }
+};
+
+function colorFor(v){
+  const anchors=[[0.75,'#c14a3d'],[1,'#c14a3d'],[2,'#d9793d'],[3,'#d1ac3d'],[4,'#8fbf5c'],[5,'#3fa66b']];
+  if(v<=1) return anchors[1][1];
+  if(v>=5) return anchors[5][1];
+  let lo=anchors[1], hi=anchors[5];
+  for(let i=1;i<anchors.length-1;i++){
+    if(v>=anchors[i][0] && v<=anchors[i+1][0]){ lo=anchors[i]; hi=anchors[i+1]; break; }
+  }
+  const t=(v-lo[0])/(hi[0]-lo[0]);
+  const c1=hexToRgb(lo[1]), c2=hexToRgb(hi[1]);
+  const r=Math.round(c1[0]+(c2[0]-c1[0])*t), g=Math.round(c1[1]+(c2[1]-c1[1])*t), b=Math.round(c1[2]+(c2[2]-c1[2])*t);
+  return `rgb(${r},${g},${b})`;
+}
+function hexToRgb(h){ h=h.replace('#',''); return [parseInt(h.substr(0,2),16),parseInt(h.substr(2,2),16),parseInt(h.substr(4,2),16)]; }
+
+function renderStepper(){
+  const labels=['Bloque 1 · Entorno','Bloque 2 · Cliente','Bloque 3 · Competencia','Bloque 4 · DOFA','Bloque 5 · Veredicto','Resultados'];
+  const el=document.getElementById('stepper');
+  el.innerHTML='';
+  labels.forEach((l,i)=>{
+    const d=document.createElement('div');
+    d.className='step-pill'+(i===step?' active':'')+(i<step?' done':'');
+    d.innerHTML=`<span class="n">0${i+1}</span>${l}`;
+    d.onclick=()=>{ if(i<=step || i===step+1 && canAdvance()){ step=i; render(); } else if(i<step){ step=i; render(); } };
+    el.appendChild(d);
+  });
+}
+
+function questionBlock(qArr, store, prefix){
+  let html='';
+  qArr.forEach(item=>{
+    const val=store[item.id];
+    html+=`<div class="q">
+      <div class="q-label">${prefix} · ${item.label}</div>
+      <div class="q-text">${item.q}</div>
+      <div class="scale">`;
+    for(let i=1;i<=5;i++){
+      html+=`<button class="sel-${i} ${val===i?'on':''}" onclick="setVal('${store===state.b1?'b1':'b2'}','${item.id}',${i})">${i}</button>`;
+    }
+    html+=`</div><div class="rubric-note">${val?item.r[val-1]:'Selecciona un puntaje para ver el criterio.'}</div></div>`;
+  });
+  return html;
+}
+
+function setVal(block,id,v){ state[block][id]=v; render(); }
+
+function renderBlock1(){
+  return `<div class="panel"><h2>Bloque 1 — Entorno (PESTEL simplificado)</h2>
+  <div class="desc">Escala 1–5 estilo MES: cada nivel tiene un criterio descrito, no es una impresión subjetiva.</div>
+  ${questionBlock(B1, state.b1, 'PESTEL')}
+  </div>${navRow()}`;
+}
+function renderBlock2(){
+  return `<div class="panel"><h2>Bloque 2 — Cliente y Mercado Objetivo</h2>
+  <div class="desc">Valida fundamentos, viabilidad operativa y momentum del mercado.</div>
+  ${questionBlock(B2, state.b2, 'CLIENTE')}
+  </div>${navRow()}`;
+}
+function renderBlock3(){
+  const players=['cliente','comp0','comp1','comp2'];
+  let rows='';
+  B3CRIT.forEach(c=>{
+    rows+=`<tr><td class="crit-name">${c.label}</td>`;
+    players.forEach(p=>{
+      const val=state.b3.scores[p][c.id]||'';
+      rows+=`<td><select onchange="setB3('${p}','${c.id}',this.value)">
+        <option value="">–</option>
+        ${[1,2,3,4,5].map(n=>`<option value="${n}" ${val==n?'selected':''}>${n}</option>`).join('')}
+      </select></td>`;
+    });
+    rows+='</tr>';
+  });
+  return `<div class="panel"><h2>Bloque 3 — Competencia (matriz comparativa)</h2>
+  <div class="desc">Califica al cliente y a 3 competidores en los mismos 5 criterios. Los primeros 4 miden visibilidad/ejecución; el 5º mide ventajas de fondo (modelo de negocio) que la competencia no puede igualar fácilmente. Puedes renombrar los competidores.</div>
+  <div class="matrix-wrap"><table class="matrix">
+    <tr><th>Criterio</th><th>Cliente</th>
+      ${state.b3.compNames.map((n,i)=>`<th><input class="comp-name" value="${n}" oninput="setCompName(${i},this.value)"></th>`).join('')}
+    </tr>
+    ${rows.replace('<tr><td class="crit-name">','<tr class="row-swap"><td class="crit-name">')}
+  </table></div>
+  </div>${navRow()}`;
+}
+function setB3(p,critId,v){ state.b3.scores[p][critId]=v?parseInt(v):null; render(); }
+function setCompName(i,v){ state.b3.compNames[i]=v; renderStepper(); }
+
+function computeTOWS(){
+  const F=[],D=[],O=[],A=[];
+  B1.forEach(item=>{
+    const v=state.b1[item.id];
+    if(item.id==='sintesis') return;
+    if(v>=4) O.push(item.label);
+    if(v && v<=2) A.push(item.label);
+  });
+  B3CRIT.forEach(c=>{
+    const cli=state.b3.scores.cliente[c.id];
+    const comps=[state.b3.scores.comp0[c.id],state.b3.scores.comp1[c.id],state.b3.scores.comp2[c.id]].filter(x=>x);
+    if(!cli || comps.length===0) return;
+    const maxComp=Math.max(...comps);
+    if(cli>=4 && cli>=maxComp) F.push(c.label);
+    if(cli<=2 || cli<maxComp-1) D.push(c.label);
+  });
+  return {F,D,O,A};
+}
+
+function renderBlock4(){
+  const {F,D,O,A}=computeTOWS();
+  const listOrEmpty=arr=>arr.length?`<ul>${arr.map(x=>`<li>${x}</li>`).join('')}</ul>`:'<div class="empty">Sin elementos aún — completa Bloques 1 y 3.</div>';
+  let stratRows='';
+  state.b4.strategies.forEach((s,i)=>{
+    const prio=s.impacto*s.factibilidad;
+    const label=prio>=16?'Alta':prio>=8?'Media':'Baja';
+    const cls=prio>=16?'prio-alta':prio>=8?'prio-media':'prio-baja';
+    stratRows+=`<tr><td>${s.quadrant}</td><td>${s.text}</td><td>${s.impacto}</td><td>${s.factibilidad}</td><td class="${cls}">${label}</td><td><button class="del-btn" onclick="delStrategy(${i})">✕</button></td></tr>`;
+  });
+  return `<div class="panel"><h2>Bloque 4 — DOFA Cruzado + Priorización</h2>
+  <div class="desc">Fortalezas/Debilidades y Oportunidades/Amenazas se generan solas a partir de los Bloques 1 y 3. Agrega las estrategias del cruce y califica Impacto/Factibilidad.</div>
+  <div class="tows-grid">
+    <div class="tows-cell fo"><h4>Fortalezas</h4>${listOrEmpty(F)}</div>
+    <div class="tows-cell da"><h4>Debilidades</h4>${listOrEmpty(D)}</div>
+    <div class="tows-cell fa"><h4>Oportunidades</h4>${listOrEmpty(O)}</div>
+    <div class="tows-cell do"><h4>Amenazas</h4>${listOrEmpty(A)}</div>
+  </div>
+  <div class="q-label" style="margin-bottom:8px;">AGREGAR ESTRATEGIA DEL CRUCE</div>
+  <div class="strategy-form">
+    <select id="sQuad"><option value="FO">FO</option><option value="DO">DO</option><option value="FA">FA</option><option value="DA">DA</option></select>
+    <input id="sText" placeholder="Ej: Lanzar campaña de conversión aprovechando fortaleza en presencia digital">
+    <select id="sImpacto">${[1,2,3,4,5].map(n=>`<option value="${n}" ${n==3?'selected':''}>Impacto ${n}</option>`).join('')}</select>
+    <select id="sFact">${[1,2,3,4,5].map(n=>`<option value="${n}" ${n==3?'selected':''}>Factib. ${n}</option>`).join('')}</select>
+    <button onclick="addStrategy()">Agregar</button>
+  </div>
+  ${state.b4.strategies.length?`<table class="strat"><tr><th>Cuadrante</th><th>Estrategia</th><th>Imp.</th><th>Fact.</th><th>Prioridad</th><th></th></tr>${stratRows}</table>`:'<div class="hint">Aún no hay estrategias agregadas.</div>'}
+  </div>${navRow()}`;
+}
+function addStrategy(){
+  const text=document.getElementById('sText').value.trim();
+  if(!text) return;
+  state.b4.strategies.push({
+    quadrant:document.getElementById('sQuad').value,
+    text,
+    impacto:parseInt(document.getElementById('sImpacto').value),
+    factibilidad:parseInt(document.getElementById('sFact').value)
+  });
+  render();
+}
+function delStrategy(i){ state.b4.strategies.splice(i,1); render(); }
+
+function avg(obj,ids){
+  const vals=ids.map(id=>obj[id]).filter(v=>v);
+  if(!vals.length) return null;
+  return vals.reduce((a,b)=>a+b,0)/vals.length;
+}
+
+function computeGates(){
+  const gate1val = avg(state.b2, ['tamano','urgencia']);
+  const gate1 = gate1val!==null && gate1val>=3.5;
+  const estructural = state.b3.scores.cliente.estructural;
+  const gate2 = estructural!==undefined && estructural!==null && estructural>=3;
+
+  function checklistPass(items, store, minSecondary){
+    const criticos = items.filter(it=>it.critico);
+    const secundarios = items.filter(it=>!it.critico);
+    const criticosOk = criticos.every(it=>store[it.id]===true);
+    const secOkCount = secundarios.filter(it=>store[it.id]===true).length;
+    const allAnswered = items.every(it=>store[it.id]===true||store[it.id]===false);
+    return { pass: criticosOk && secOkCount>=minSecondary, allAnswered, criticosOk, secOkCount };
+  }
+  const g3 = checklistPass(G3_ITEMS, state.b5.g3, 2);
+  const g4 = checklistPass(G4_ITEMS, state.b5.g4, 3);
+
+  let verdict=null, etapa1pass=null, etapa2pass=null;
+  if(gate1val!==null && estructural){
+    etapa1pass = gate1 && gate2;
+    if(!etapa1pass){ verdict='REPOSICIONAMIENTO'; }
+    else if(g3.allAnswered && g4.allAnswered){
+      etapa2pass = g3.pass && g4.pass;
+      verdict = etapa2pass? 'FASE 1' : 'FASE 0';
+    }
+  }
+  return {gate1val, gate1, gate2, estructural, g3, g4, etapa1pass, etapa2pass, verdict};
+}
+
+function ynRow(item, storeKey){
+  const store = state.b5[storeKey];
+  const val = store[item.id];
+  return `<div class="yn-row">
+    <div class="req-label">${item.label}${item.critico?'<span class="crit-tag">CRÍTICO</span>':''}</div>
+    <div class="yn-toggle">
+      <button class="${val===true?'on yes':''}" onclick="setGateVal('${storeKey}','${item.id}',true)">Sí</button>
+      <button class="${val===false?'on no':''}" onclick="setGateVal('${storeKey}','${item.id}',false)">No</button>
+    </div>
+  </div>`;
+}
+function setGateVal(storeKey,id,val){ state.b5[storeKey][id]=val; render(); }
+
+function renderBlock5(){
+  const g = computeGates();
+  const gate1Txt = g.gate1val!==null ? `${g.gate1val.toFixed(1)} / 5 ${g.gate1?'≥ 3.5 ✅':'< 3.5 ❌'}` : 'Completa el Bloque 2 primero';
+  const gate2Txt = g.estructural ? `${g.estructural} / 5 ${g.gate2?'≥ 3 ✅':'< 3 ❌'}` : 'Completa el Bloque 3 primero';
+
+  return `<div class="panel"><h2>Bloque 5 — Veredicto de Pauta Paga</h2>
+  <div class="desc">Gate 1 y Gate 2 se calculan automático desde los Bloques 2 y 3. Gate 3 y Gate 4 son checklists binarias — respóndelas como si verificaras al cliente.</div>
+
+  <div class="gate-box">
+    <h4>Gate 1 · Demanda validada <span style="color:var(--text-faint);font-weight:400;">(automático)</span></h4>
+    <div class="gate-auto-val">Promedio Tamaño + Urgencia = ${gate1Txt}</div>
+  </div>
+  <div class="gate-box">
+    <h4>Gate 2 · Algo que comunicar <span style="color:var(--text-faint);font-weight:400;">(automático)</span></h4>
+    <div class="gate-auto-val">Diferenciación Estructural = ${gate2Txt}</div>
+  </div>
+
+  <div class="gate-box">
+    <h4>Gate 3 · Embudo listo para recibir tráfico</h4>
+    ${G3_ITEMS.map(it=>ynRow(it,'g3')).join('')}
+    <div class="gate-result">Regla: ambos críticos en Sí + al menos 2 de 3 restantes → ${g.g3.allAnswered?(g.g3.pass?'<span style="color:var(--c5)">PASA ✅</span>':'<span style="color:var(--c1)">NO PASA ❌</span>'):'pendiente de completar'}</div>
+  </div>
+  <div class="gate-box">
+    <h4>Gate 4 · Capacidad operativa de absorber demanda</h4>
+    ${G4_ITEMS.map(it=>ynRow(it,'g4')).join('')}
+    <div class="gate-result">Regla: crítico en Sí + al menos 3 de 4 restantes → ${g.g4.allAnswered?(g.g4.pass?'<span style="color:var(--c5)">PASA ✅</span>':'<span style="color:var(--c1)">NO PASA ❌</span>'):'pendiente de completar'}</div>
+  </div>
+
+  ${verdictBlockHtml(g)}
+  </div>${navRow(true)}`;
+}
+
+function verdictBlockHtml(g){
+  if(g.gate1val===null || !g.estructural) return '<div class="hint">Completa los Bloques 2 y 3 para calcular Gate 1 y Gate 2.</div>';
+  if(!g.etapa1pass){
+    return `<div class="verdict-panel verdict-repo">
+      <div class="verdict-title" style="color:var(--c1)">VEREDICTO: REPOSICIONAMIENTO</div>
+      <div style="font-size:12.5px;color:var(--text-dim);line-height:1.6;">Gate 1 y/o Gate 2 no pasan — el árbol termina aquí, no se evalúan Gate 3 ni Gate 4. El problema no es de ejecución: no hay mercado suficiente/urgente o no hay nada realmente diferenciado que comunicar. Antes de invertir en cualquier canal, hay que repensar el producto, el segmento o la propuesta de valor.</div>
+    </div>`;
+  }
+  if(!g.g3.allAnswered || !g.g4.allAnswered){
+    return '<div class="hint">Etapa 1 aprobada — completa Gate 3 y Gate 4 para conocer el veredicto final.</div>';
+  }
+  if(g.etapa2pass){
+    return `<div class="verdict-panel verdict-fase1">
+      <div class="verdict-title" style="color:var(--c5)">VEREDICTO: FASE 1 — PAUTA JUSTIFICADA</div>
+      <div style="font-size:12.5px;color:var(--text-dim);line-height:1.6;">Hay mercado, hay algo diferenciado que comunicar, el embudo puede recibir tráfico y la operación puede absorber la demanda. Se recomienda pauta paga, calibrada al tamaño de mercado del Bloque 2.</div>
+    </div>`;
+  }
+  return `<div class="verdict-panel verdict-fase0">
+    <div class="verdict-title" style="color:var(--c2)">VEREDICTO: FASE 0 — FUNDAMENTOS PRIMERO</div>
+    <div style="font-size:12.5px;color:var(--text-dim);line-height:1.6;">La base estratégica es sólida (Gate 1 y 2 aprobados), pero la operación no está lista para recibir tráfico pagado sin desperdiciarlo. Se vende primero un paquete de fundamentos; la pauta se pospone hasta resolver esos gaps.</div>
+  </div>`;
+}
+
+function renderResults(){
+  const b1ids=B1.map(x=>x.id), b2ids=B2.map(x=>x.id);
+  const b1avg=avg(state.b1,b1ids), b2avg=avg(state.b2,b2ids);
+  const players=[
+    {key:'cliente',name:'Cliente'},
+    {key:'comp0',name:state.b3.compNames[0]},
+    {key:'comp1',name:state.b3.compNames[1]},
+    {key:'comp2',name:state.b3.compNames[2]}
+  ];
+  const b3avgs=players.map(p=>({...p, avg:avg(state.b3.scores[p.key], B3CRIT.map(c=>c.id))}));
+
+  const gauge=(title,val)=>{
+    const v=val||0;
+    const pct=(v/5*100).toFixed(0);
+    const col=val?colorFor(val):'#3a4552';
+    return `<div class="gauge-card">
+      <div class="gauge-title">${title}</div>
+      <div class="gauge-readout" style="color:${col}">${val?val.toFixed(1):'—'}<span>/5</span></div>
+      <div class="gauge-bar"><div class="gauge-bar-fill" style="width:${pct}%;background:${col}"></div></div>
+    </div>`;
+  };
+
+  let heatRows='';
+  b3avgs.forEach(p=>{
+    heatRows+=`<tr><td class="name">${p.name}</td>`;
+    B3CRIT.forEach(c=>{
+      const v=state.b3.scores[p.key][c.id];
+      heatRows+=`<td style="background:${v?colorFor(v)+'22':'transparent'};color:${v?colorFor(v):'#5c6b7d'}">${v||'–'}</td>`;
+    });
+    heatRows+=`<td style="color:${p.avg?colorFor(p.avg):'#5c6b7d'};font-weight:700">${p.avg?p.avg.toFixed(1):'–'}</td></tr>`;
+  });
+
+  const sorted=[...state.b4.strategies].sort((a,b)=>(b.impacto*b.factibilidad)-(a.impacto*a.factibilidad));
+  let stratList=sorted.map(s=>{
+    const prio=s.impacto*s.factibilidad;
+    const label=prio>=16?'Alta':prio>=8?'Media':'Baja';
+    const cls=prio>=16?'prio-alta':prio>=8?'prio-media':'prio-baja';
+    return `<tr><td>${s.quadrant}</td><td>${s.text}</td><td class="${cls}">${label}</td></tr>`;
+  }).join('');
+
+  return `<div class="panel">
+    <h2>Resultados del Diagnóstico Simulado</h2>
+    <div class="desc">Lectura consolidada de los 4 bloques. Los colores siguen la misma escala 1–5 usada en toda la metodología.</div>
+    <div class="gauges">
+      ${gauge('Bloque 1 · Entorno',b1avg)}
+      ${gauge('Bloque 2 · Cliente',b2avg)}
+    </div>
+    <div class="q-label" style="margin-bottom:8px;">MATRIZ COMPETITIVA (Bloque 3)</div>
+    <div class="matrix-wrap"><table class="heat-table">
+      <tr><th>Jugador</th>${B3CRIT.map(c=>`<th>${c.label.split(' ')[0]}</th>`).join('')}<th>Prom.</th></tr>
+      ${heatRows}
+    </table></div>
+    <div class="q-label" style="margin:18px 0 8px;">ESTRATEGIAS PRIORIZADAS (Bloque 4)</div>
+    ${sorted.length?`<table class="strat"><tr><th>Cuadrante</th><th>Estrategia</th><th>Prioridad</th></tr>${stratList}</table>`:'<div class="hint">No se agregaron estrategias en el Bloque 4.</div>'}
+    <div class="q-label" style="margin:18px 0 8px;">VEREDICTO DE PAUTA PAGA (Bloque 5)</div>
+    ${verdictBlockHtml(computeGates())}
+    <div class="final-note">Así se vería el diagnóstico consolidado antes de pasar a un dashboard o deck ejecutivo. Si el resultado te convence, el siguiente paso es convertir esta lógica en la skill <span style="color:var(--accent)">diagnostico-mercado-inicial</span>.</div>
+  </div>${navRow(false,true)}`;
+}
+
+function navRow(isLast,isResults){
+  if(isResults) return `<div class="nav-row"><button class="btn" onclick="goPrev()">← Volver</button><div></div></div>`;
+  return `<div class="nav-row">
+    <button class="btn" onclick="goPrev()" ${step===0?'disabled':''}>← Anterior</button>
+    <button class="btn primary" onclick="goNext()" ${canAdvance()?'':'disabled'}>${isLast?'Ver resultados →':'Siguiente →'}</button>
+  </div>`;
+}
+function canAdvance(){
+  if(step===0) return B1.every(q=>state.b1[q.id]);
+  if(step===1) return B2.every(q=>state.b2[q.id]);
+  if(step===2){
+    const players=['cliente','comp0','comp1','comp2'];
+    return players.every(p=>B3CRIT.every(c=>state.b3.scores[p][c.id]));
+  }
+  if(step===3) return true;
+  if(step===4){
+    const g3ok = G3_ITEMS.every(it=>state.b5.g3[it.id]===true||state.b5.g3[it.id]===false);
+    const g4ok = G4_ITEMS.every(it=>state.b5.g4[it.id]===true||state.b5.g4[it.id]===false);
+    return g3ok && g4ok;
+  }
+  return true;
+}
+function goNext(){ if(canAdvance() && step<5){ step++; render(); } }
+function goPrev(){ if(step>0){ step--; render(); } }
+
+function render(){
+  renderStepper();
+  const el=document.getElementById('content');
+  if(step===0) el.innerHTML=renderBlock1();
+  else if(step===1) el.innerHTML=renderBlock2();
+  else if(step===2) el.innerHTML=renderBlock3();
+  else if(step===3) el.innerHTML=renderBlock4();
+  else if(step===4) el.innerHTML=renderBlock5();
+  else el.innerHTML=renderResults();
+}
+render();
+</script>
+</body>
+</html>
